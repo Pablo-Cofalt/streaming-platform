@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.turbo/
+.expo/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+*.apk
+*.aab
+*.ipa
+.terraform/
+*.tfstate
+*.tfstate.*
