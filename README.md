@@ -25,5 +25,17 @@ apps/
   web/        web and Smart TV app
   admin/      admin panel
 packages/     shared code (API client, domain types, UI tokens, player logic)
+docs/         design system and other docs
 infra/        Terraform
 ```
+
+## Development
+
+Requires Node 24 (`nvm use`) and pnpm.
+
+```bash
+pnpm install
+pnpm test
+```
+
+Design tokens and rules: [docs/design.md](docs/design.md).
