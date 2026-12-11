@@ -14,22 +14,23 @@ Source: Lovable prototype `Pablo-Cofalt/cineverse-design-studio`, model 01. The 
 
 Dark theme only. A light theme would glare on a TV at night.
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| `background` | `#0F0D0C` | App background |
-| `card` | `#1A1816` | Cards, panels, TV sidebar |
-| `surface2` / `secondary` | `#272320` | Secondary buttons, chips, inputs |
-| `muted` | `#211F1C` | Table headers, progress track |
-| `foreground` | `#F2EEE7` | Main text |
-| `mutedForeground` | `#9E978E` | Metadata, inactive navigation |
-| `primary` | `#DA9E3F` | Gold: main action, active item, progress, focus |
-| `primaryForeground` | `#0F0D0C` | Text on gold |
-| `accent` | `#751E2D` | Burgundy: "EN VIVO" badge, live dot, avatar |
-| `border` / `input` | `#36322D` | Dividers, field borders |
-| `destructive` | `#FF6467` | Errors |
-| `glow` | `#DA9E3F` at 35% | TV focus glow |
+| Token                    | Hex              | Use                                             |
+| ------------------------ | ---------------- | ----------------------------------------------- |
+| `background`             | `#0F0D0C`        | App background                                  |
+| `card`                   | `#1A1816`        | Cards, panels, TV sidebar                       |
+| `surface2` / `secondary` | `#272320`        | Secondary buttons, chips, inputs                |
+| `muted`                  | `#211F1C`        | Table headers, progress track                   |
+| `foreground`             | `#F2EEE7`        | Main text                                       |
+| `mutedForeground`        | `#9E978E`        | Metadata, inactive navigation                   |
+| `primary`                | `#DA9E3F`        | Gold: main action, active item, progress, focus |
+| `primaryForeground`      | `#0F0D0C`        | Text on gold                                    |
+| `accent`                 | `#751E2D`        | Burgundy: "EN VIVO" badge, live dot, avatar     |
+| `border` / `input`       | `#36322D`        | Dividers, field borders                         |
+| `destructive`            | `#FF6467`        | Errors                                          |
+| `glow`                   | `#DA9E3F` at 35% | TV focus glow                                   |
 
 Rules:
+
 - Gold means "you can act here" or "this is selected". Keep it scarce: one primary button per screen.
 - Burgundy is only for live content.
 - Every text/background pair in `textPairs` passes WCAG AA (4.5:1); the tests check it.
@@ -37,22 +38,22 @@ Rules:
 
 ## Typography
 
-| Role | Font | Weight |
-| --- | --- | --- |
-| Display (logo, titles, channel codes) | Sora | 600–700 |
-| Body (everything else) | Manrope | 400–500, 700 for emphasis |
+| Role                                  | Font    | Weight                    |
+| ------------------------------------- | ------- | ------------------------- |
+| Display (logo, titles, channel codes) | Sora    | 600–700                   |
+| Body (everything else)                | Manrope | 400–500, 700 for emphasis |
 
 Both are Google Fonts under the Open Font License, so they can be bundled in the apps.
 
 Sizes in px (dp on native):
 
-| Role | TV | PC | Tablet | Mobile |
-| --- | --- | --- | --- | --- |
-| Hero | 60 | 48 | 36 | 30 |
-| Title (rows, sections) | 24 | 20 | 18 | 16 |
-| Body | 18 | 16 | 14 | 14 |
-| Small (metadata, chips) | 16 | 14 | 12 | 12 |
-| Caption (badges) | 14 | 12 | 11 | 10 |
+| Role                    | TV  | PC  | Tablet | Mobile |
+| ----------------------- | --- | --- | ------ | ------ |
+| Hero                    | 60  | 48  | 36     | 30     |
+| Title (rows, sections)  | 24  | 20  | 18     | 16     |
+| Body                    | 18  | 16  | 14     | 14     |
+| Small (metadata, chips) | 16  | 14  | 12     | 12     |
+| Caption (badges)        | 14  | 12  | 11     | 10     |
 
 Small uppercase labels ("BIENVENIDO DE NUEVO", genre over the hero) use gold and 0.25–0.3 em letter spacing.
 
@@ -62,15 +63,15 @@ Small uppercase labels ("BIENVENIDO DE NUEVO", genre over the hero) use gold and
 - Radius: 4 px for buttons, posters and fields; 8 px for cards, the player and the channel guide; fully round for chips and avatars. Noir is almost square on purpose.
 - Posters are 2:3. Continue watching and live channels are 16:9.
 
-| | TV | PC | Tablet | Mobile |
-| --- | --- | --- | --- | --- |
-| Screen padding (x / y) | 48 / 40 | 40 / 32 | 28 / 24 | 16 / 16 |
-| Gap between cards | 20 | 16 | 12 | 12 |
-| Poster width | 176 | 144 | 128 | 112 |
-| Landscape card width | 288 | 256 | 224 | 208 |
-| Hero | 440 high | 360 high | 360 high | 4:5 card |
-| Browse grid columns | 6 | 6 | 4 | 3 |
-| Navigation | Left sidebar (240) | Top bar | Icon rail (80) | Bottom tabs |
+|                        | TV                 | PC       | Tablet         | Mobile      |
+| ---------------------- | ------------------ | -------- | -------------- | ----------- |
+| Screen padding (x / y) | 48 / 40            | 40 / 32  | 28 / 24        | 16 / 16     |
+| Gap between cards      | 20                 | 16       | 12             | 12          |
+| Poster width           | 176                | 144      | 128            | 112         |
+| Landscape card width   | 288                | 256      | 224            | 208         |
+| Hero                   | 440 high           | 360 high | 360 high       | 4:5 card    |
+| Browse grid columns    | 6                  | 6        | 4              | 3           |
+| Navigation             | Left sidebar (240) | Top bar  | Icon rail (80) | Bottom tabs |
 
 ## TV (10-foot)
 
@@ -92,6 +93,7 @@ The prototype defines five screens for each device; build from these:
 ## Performance
 
 Visual choices must not cost frame rate on cheap Android TV boxes:
+
 - Animate only `transform` and `opacity`. The focus glow is a static shadow, not an animated one.
 - Avoid blur over moving content; use solid or gradient overlays (`posterShade`).
 - Load the two fonts with only the weights listed above.
