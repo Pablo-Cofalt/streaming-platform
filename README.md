@@ -6,14 +6,14 @@ Streaming platform for movies, series and live TV channels, with apps for phones
 
 ## Planned stack
 
-| Area | Technology |
-| --- | --- |
-| Backend API | NestJS (TypeScript), PostgreSQL, Redis |
-| Mobile and TV apps | React Native (Android, iOS, Android TV, Apple TV) |
-| Web and Smart TV app | React (browser, Samsung Tizen, LG webOS) |
-| Admin panel | React + Tailwind + shadcn/ui |
-| Video | HLS/DASH, multi-DRM, CDN |
-| Infrastructure | Terraform |
+| Area                 | Technology                                        |
+| -------------------- | ------------------------------------------------- |
+| Backend API          | NestJS (TypeScript), PostgreSQL, Redis            |
+| Mobile and TV apps   | React Native (Android, iOS, Android TV, Apple TV) |
+| Web and Smart TV app | React (browser, Samsung Tizen, LG webOS)          |
+| Admin panel          | React + Tailwind + shadcn/ui                      |
+| Video                | HLS/DASH, multi-DRM, CDN                          |
+| Infrastructure       | Terraform                                         |
 
 ## Repository layout
 
@@ -35,7 +35,12 @@ Requires Node 24 (`nvm use`) and pnpm.
 
 ```bash
 pnpm install
-pnpm test
+pnpm test        # unit tests (Vitest)
+pnpm lint        # ESLint
+pnpm typecheck   # TypeScript
+pnpm format      # Prettier
 ```
+
+Tasks run through Turborepo, which caches results per package.
 
 Design tokens and rules: [docs/design.md](docs/design.md).

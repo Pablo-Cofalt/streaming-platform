@@ -83,7 +83,17 @@ describe("brand", () => {
 describe("css", () => {
   it("exposes the shadcn variable names", () => {
     const vars = cssVariables();
-    for (const name of ["--background", "--foreground", "--primary", "--primary-foreground", "--muted-foreground", "--card", "--border", "--ring", "--radius"]) {
+    for (const name of [
+      "--background",
+      "--foreground",
+      "--primary",
+      "--primary-foreground",
+      "--muted-foreground",
+      "--card",
+      "--border",
+      "--ring",
+      "--radius",
+    ]) {
       expect(vars).toHaveProperty(name);
     }
     expect(vars["--surface-2"]).toBe(colors.surface2);
