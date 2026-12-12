@@ -1,15 +1,8 @@
-import { useEffect, useRef, useState, memo } from "react";
-import {
-  BackHandler,
-  FlatList,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useCallback, useEffect, useRef, useState, memo } from "react";
+import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useVideoPlayer, VideoView, type VideoSource } from "expo-video";
+import { Image as ExpoImage } from "expo-image";
+import { FlashList } from "@shopify/flash-list";
 import DrmInfo, { type DeviceInfo, type WidevineInfo } from "../modules/drm-info";
 import { frameStats, type FrameStats } from "./metrics";
 
@@ -49,7 +42,7 @@ function report(kind: string, data: object) {
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: "menu" });
   const [results, setResults] = useState<string[]>([]);
-  const add = (line: string) => setResults((r) => [line, ...r].slice(0, 8));
+  const add = useCallback((line: string) => setResults((r) => [line, ...r].slice(0, 8)), []);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -103,7 +96,11 @@ function Menu({ go, results }: { go: (s: Screen) => void; results: string[] }) {
         </Text>
       </View>
       <View style={s.buttons}>
-        <Btn label="Reproducir con Widevine" onPress={() => go({ name: "player", stream: "widevine" })} first />
+        <Btn
+          label="Reproducir con Widevine"
+          onPress={() => go({ name: "player", stream: "widevine" })}
+          first
+        />
         <Btn label="Reproducir sin DRM" onPress={() => go({ name: "player", stream: "clear" })} />
         <Btn label="Grilla de pósters" onPress={() => go({ name: "grid" })} />
       </View>
@@ -193,14 +190,43 @@ function Player({ stream, onResult }: { stream: string; onResult: (line: string)
 
 const ROWS = Array.from({ length: 8 }, (_, r) => ({
   id: `row-${r}`,
-  title: ["Seguir viendo", "Películas populares", "Series", "Estrenos", "Acción", "Drama", "Comedia", "Documentales"][r]!,
+  title: [
+    "Seguir viendo",
+    "Películas populares",
+    "Series",
+    "Estrenos",
+    "Acción",
+    "Drama",
+    "Comedia",
+    "Documentales",
+  ][r]!,
   items: Array.from({ length: 24 }, (_, i) => r * 24 + i),
 }));
 
+const POSTER_URL = (n: number) => `https://picsum.photos/id/${(n % 80) + 10}/176/264`;
+
+/**
+ * Focus feedback runs on the native driver: focusing a poster starts two
+ * animations and never re-renders React.
+ */
 const Poster = memo(function Poster({ n }: { n: number }) {
+  const focus = useRef(new Animated.Value(0)).current;
+  const to = (v: number) =>
+    Animated.timing(focus, { toValue: v, duration: 120, useNativeDriver: true }).start();
+  const scale = focus.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
+
   return (
-    <Pressable style={({ focused }) => [s.poster, focused && s.posterFocused]}>
-      <Image source={{ uri: `https://picsum.photos/id/${(n % 80) + 10}/176/264` }} style={s.posterImg} />
+    <Pressable onFocus={() => to(1)} onBlur={() => to(0)} style={s.poster}>
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <ExpoImage
+          source={POSTER_URL(n)}
+          recyclingKey={String(n)}
+          cachePolicy="memory-disk"
+          transition={0}
+          style={s.posterImg}
+        />
+        <Animated.View pointerEvents="none" style={[s.ring, { opacity: focus }]} />
+      </Animated.View>
       <Text style={s.posterTitle} numberOfLines={1}>
         Título {n + 1}
       </Text>
@@ -208,51 +234,60 @@ const Poster = memo(function Poster({ n }: { n: number }) {
   );
 });
 
+const renderPoster = ({ item }: { item: number }) => <Poster n={item} />;
+
+const Row = memo(function Row({ title, items }: { title: string; items: number[] }) {
+  return (
+    <View style={{ marginBottom: 24, height: 330 }}>
+      <Text style={s.rowTitle}>{title}</Text>
+      <FlashList
+        horizontal
+        data={items}
+        keyExtractor={(n) => String(n)}
+        renderItem={renderPoster}
+        contentContainerStyle={{ paddingHorizontal: 48 }}
+        ItemSeparatorComponent={Gap}
+        showsHorizontalScrollIndicator={false}
+      />
+    </View>
+  );
+});
+
+const Gap = () => <View style={{ width: 20 }} />;
+
 function Grid({ onResult }: { onResult: (line: string) => void }) {
   const stamps = useRef<number[]>([]);
   const [live, setLive] = useState<FrameStats | null>(null);
 
   useEffect(() => {
+    // Warm the image cache for the first screens, like a real home would.
+    void ExpoImage.prefetch(ROWS.slice(0, 3).flatMap((r) => r.items.slice(0, 10).map(POSTER_URL)));
+
     let raf = 0;
     const tick = (t: number) => {
       stamps.current.push(t);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    const interval = setInterval(() => {
-      const window = stamps.current.slice(-300);
-      setLive(frameStats(window));
-    }, 1000);
+    const interval = setInterval(() => setLive(frameStats(stamps.current.slice(-300))), 1000);
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(interval);
       const total = frameStats(stamps.current);
       report("grid", total);
-      onResult(`Grilla: ${total.avgFps} fps promedio, ${total.jankyPct}% cuadros lentos, p95 ${total.p95FrameMs} ms`);
+      onResult(
+        `Grilla: ${total.avgFps} fps promedio, ${total.jankyPct}% cuadros lentos, p95 ${total.p95FrameMs} ms`,
+      );
     };
   }, [onResult]);
 
   return (
     <View style={s.root}>
-      <FlatList
+      <FlashList
         data={ROWS}
         keyExtractor={(r) => r.id}
         contentContainerStyle={{ paddingVertical: 40 }}
-        renderItem={({ item: row }) => (
-          <View style={{ marginBottom: 24 }}>
-            <Text style={s.rowTitle}>{row.title}</Text>
-            <FlatList
-              horizontal
-              data={row.items}
-              keyExtractor={(n) => String(n)}
-              renderItem={({ item }) => <Poster n={item} />}
-              contentContainerStyle={{ paddingHorizontal: 48, gap: 20 }}
-              showsHorizontalScrollIndicator={false}
-              initialNumToRender={8}
-              windowSize={5}
-            />
-          </View>
-        )}
+        renderItem={({ item }) => <Row title={item.title} items={item.items} />}
       />
       <View style={s.fps}>
         <Text style={s.fpsText}>
@@ -290,9 +325,18 @@ const s = StyleSheet.create({
     gap: 4,
   },
   rowTitle: { color: C.fg, fontSize: 24, fontWeight: "600", marginLeft: 48, marginBottom: 12 },
-  poster: { width: 176, borderRadius: 4, borderWidth: 3, borderColor: "transparent" },
-  posterFocused: { borderColor: C.gold, transform: [{ scale: 1.04 }] },
-  posterImg: { width: 170, height: 255, borderRadius: 2, backgroundColor: C.surface },
+  poster: { width: 176 },
+  posterImg: { width: 176, height: 264, borderRadius: 4, backgroundColor: C.surface },
+  ring: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 4,
+    borderWidth: 3,
+    borderColor: C.gold,
+  },
   posterTitle: { color: C.muted, fontSize: 16, marginTop: 6 },
   fps: {
     position: "absolute",
