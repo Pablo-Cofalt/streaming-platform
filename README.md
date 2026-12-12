@@ -25,7 +25,8 @@ apps/
   web/        web and Smart TV app
   admin/      admin panel
 packages/     shared code (API client, domain types, UI tokens, player logic)
-docs/         design system and other docs
+docs/         design system, spike results and other docs
+spikes/       throwaway experiments, outside the workspace
 infra/        Terraform
 ```
 

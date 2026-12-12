@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Mirá TV spike",
+    "slug": "mira-tv-spike",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F0D0C",
+    "android": {
+      "package": "com.streaming.tvspike"
+    },
+    "plugins": [
+      ["@react-native-tvos/config-tv", { "isTV": true }],
+      "expo-video",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24,
+            "buildArchs": ["armeabi-v7a"]
+          }
+        }
+      ]
+    ]
+  }
+}
