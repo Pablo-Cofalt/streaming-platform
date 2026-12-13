@@ -1,19 +1,15 @@
 // Runs against a real PostgreSQL: `docker compose up -d postgres` locally, a service container in CI.
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildOpenApi, createApp } from "../src/app.js";
+import { buildOpenApi } from "../src/app.js";
 import { runMigrations } from "../src/database/migrate.js";
-
-const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://mira:mira@localhost:5433/mira";
+import { DATABASE_URL, startApp } from "./helpers.js";
 
 describe("API", () => {
   let app: NestFastifyApplication;
 
   beforeAll(async () => {
-    await runMigrations(DATABASE_URL);
-    app = await createApp({ logger: false, env: { DATABASE_URL } });
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
+    app = await startApp();
   });
 
   afterAll(async () => {
@@ -30,22 +26,20 @@ describe("API", () => {
     await expect(runMigrations(DATABASE_URL)).resolves.toBeUndefined();
   });
 
-  it("documents /health in the OpenAPI spec", () => {
+  it("documents the endpoints in the OpenAPI spec", () => {
     const spec = buildOpenApi(app);
     expect(spec.info.title).toBe("Mirá API");
     expect(spec.paths["/health"]?.get).toBeDefined();
+    for (const path of ["/auth/signup", "/auth/login", "/auth/refresh", "/profiles"]) {
+      expect(spec.paths[path], path).toBeDefined();
+    }
   });
 });
 
 describe("API with the database down", () => {
   it("GET /health returns 503", async () => {
-    const app = await createApp({
-      logger: false,
-      env: { DATABASE_URL: "postgres://mira:mira@127.0.0.1:1/mira" },
-    });
+    const app = await startApp({ DATABASE_URL: "postgres://mira:mira@127.0.0.1:1/mira" });
     try {
-      await app.init();
-      await app.getHttpAdapter().getInstance().ready();
       const res = await app.inject({ method: "GET", url: "/health" });
       expect(res.statusCode).toBe(503);
       expect(res.json()).toMatchObject({

@@ -1,10 +1,14 @@
 import { Controller, Get, Inject } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { HealthCheck, HealthCheckService, HealthIndicatorService } from "@nestjs/terminus";
+import { SkipThrottle } from "@nestjs/throttler";
 import pg from "pg";
 import { PG_POOL } from "../database/database.module.js";
+import { Public } from "../identity/auth.decorators.js";
 
 @ApiTags("health")
+@Public()
+@SkipThrottle()
 @Controller("health")
 export class HealthController {
   constructor(
