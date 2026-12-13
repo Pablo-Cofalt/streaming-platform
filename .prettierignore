@@ -4,3 +4,4 @@ build
 coverage
 .turbo
 .expo
+apps/api/openapi.json
