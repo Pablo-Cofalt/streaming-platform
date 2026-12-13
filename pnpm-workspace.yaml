@@ -7,6 +7,14 @@ allowBuilds:
   "@swc/core": true
   esbuild: true
 
-# openapi-typescript declares TypeScript 5 but generates correctly with 6 (dev-time code generator only).
 overrides:
+  # TV support: every package gets react-native-tvos, a drop-in fork of react-native.
+  # A second, stock react-native in the tree crashes the app ("main has not been registered").
+  react-native: npm:react-native-tvos@0.88.1-0
+  # Match react-native 0.88 and the React version Expo SDK 58 ships (react-dom is only pulled in by expo-router's web support).
+  "@react-native/metro-config": 0.88.1
+  react-dom: 19.3.0
+  # react-native-tvos is versioned 0.88.1-0, which a peer range of exactly 0.88.1 doesn't accept.
+  "@react-native-tvos/virtualized-lists>react-native:peer": 0.88.1-0
+  # openapi-typescript declares TypeScript 5 but generates correctly with 6 (dev-time generator only).
   openapi-typescript>typescript:peer: ^6.0.0

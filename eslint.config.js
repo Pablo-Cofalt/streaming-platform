@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import globals from "globals";
+import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
@@ -11,6 +12,9 @@ export default tseslint.config(
       "**/coverage/**",
       "**/.turbo/**",
       "**/.expo/**",
+      "apps/native/android/**",
+      "apps/native/ios/**",
+      "apps/native/expo-env.d.ts",
     ],
   },
   js.configs.recommended,
@@ -36,5 +40,17 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: { emitDecoratorMetadata: true, experimentalDecorators: true },
     },
+  },
+  {
+    files: ["apps/native/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    languageOptions: { globals: { __DEV__: "readonly" } },
+    rules: reactHooks.configs.recommended.rules,
+  },
+  {
+    // Metro loads its config as CommonJS.
+    files: ["**/metro.config.js"],
+    languageOptions: { sourceType: "commonjs" },
+    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
 );

@@ -1,4 +1,4 @@
-import { colors } from "./colors";
+import { colors } from "./colors.js";
 
 /**
  * TV (10-foot) specifics. On TV there is no pointer: the focused element must

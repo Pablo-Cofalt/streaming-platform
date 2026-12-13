@@ -1,6 +1,6 @@
-import { colors, type ColorToken } from "./colors";
-import { radius } from "./devices";
-import { fonts } from "./typography";
+import { colors, type ColorToken } from "./colors.js";
+import { radius } from "./devices.js";
+import { fonts } from "./typography.js";
 
 const kebab = (s: string) => s.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`);
 
