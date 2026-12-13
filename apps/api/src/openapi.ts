@@ -6,7 +6,10 @@ import { buildOpenApi, createApp } from "./app.js";
 // No connection is opened: the pool connects lazily and nothing queries it.
 const app = await createApp({
   logger: false,
-  env: { DATABASE_URL: "postgres://unused@localhost:5432/unused" },
+  env: {
+    DATABASE_URL: "postgres://unused@localhost:5432/unused",
+    JWT_SECRET: "unused-placeholder-for-spec-generation-only",
+  },
 });
 const spec = buildOpenApi(app);
 await writeFile(new URL("../openapi.json", import.meta.url), `${JSON.stringify(spec, null, 2)}\n`);
