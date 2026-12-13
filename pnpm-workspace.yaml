@@ -6,3 +6,7 @@ allowBuilds:
   "@scarf/scarf": false
   "@swc/core": true
   esbuild: true
+
+# openapi-typescript declares TypeScript 5 but generates correctly with 6 (dev-time code generator only).
+overrides:
+  openapi-typescript>typescript:peer: ^6.0.0

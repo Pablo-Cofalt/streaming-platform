@@ -1,10 +1,11 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { and, asc, eq } from "drizzle-orm";
+import { limits } from "@streaming/domain";
 import { type Database, DB } from "../database/database.module.js";
 import { accounts, profiles } from "../database/schema.js";
 import type { CreateProfileInput, UpdateProfileInput } from "./identity.schemas.js";
 
-export const MAX_PROFILES = 5;
+export const MAX_PROFILES = limits.profiles;
 
 const columns = {
   id: profiles.id,
