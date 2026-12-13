@@ -17,6 +17,22 @@ jobs:
     name: Lint, typecheck, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: mira
+          POSTGRES_PASSWORD: mira
+          POSTGRES_DB: mira
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mira -d mira"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://mira:mira@localhost:5432/mira
     steps:
       - uses: actions/checkout@v7
 
@@ -39,3 +55,8 @@ jobs:
       - run: pnpm format:check
 
       - run: pnpm turbo run lint typecheck test build
+
+      - name: OpenAPI spec is up to date
+        run: |
+          pnpm --filter @streaming/api openapi
+          git diff --exit-code -- apps/api/openapi.json

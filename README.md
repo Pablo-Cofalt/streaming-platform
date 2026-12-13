@@ -44,4 +44,15 @@ pnpm format      # Prettier
 
 Tasks run through Turborepo, which caches results per package.
 
+### API
+
+```bash
+docker compose up -d postgres        # PostgreSQL on localhost:5433
+cp apps/api/.env.example apps/api/.env
+pnpm --filter @streaming/api db:migrate
+pnpm --filter @streaming/api dev     # http://localhost:3000, docs at /docs
+```
+
+After changing endpoints, run `pnpm --filter @streaming/api openapi` and commit `apps/api/openapi.json`; CI checks it is up to date. API tests need the database running.
+
 Design tokens and rules: [docs/design.md](docs/design.md).
