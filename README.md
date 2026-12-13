@@ -53,6 +53,6 @@ pnpm --filter @streaming/api db:migrate
 pnpm --filter @streaming/api dev     # http://localhost:3000, docs at /docs
 ```
 
-After changing endpoints, run `pnpm --filter @streaming/api openapi` and commit `apps/api/openapi.json`; CI checks it is up to date. API tests need the database running. Security model: [docs/security.md](docs/security.md).
+After changing endpoints, run `pnpm --filter @streaming/api openapi` and `pnpm --filter @streaming/api-client generate`, and commit both outputs; CI checks they are up to date. API tests need the database running. Security model: [docs/security.md](docs/security.md).
 
 Design tokens and rules: [docs/design.md](docs/design.md).

@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { limits } from "@streaming/domain";
 import { type Database, DB } from "../database/database.module.js";
 import { accounts, profiles, sessions } from "../database/schema.js";
 import { unauthenticated } from "./auth.guard.js";
@@ -16,7 +17,7 @@ import { ProfilesService } from "./profiles.service.js";
 import { hashSecret, parseRefreshToken, sameHash, TokensService } from "./tokens.service.js";
 
 /** Oldest sessions beyond this are signed out, so a leaked password can't pile up devices. */
-export const MAX_SESSIONS = 10;
+export const MAX_SESSIONS = limits.sessions;
 
 const invalidCredentials = () =>
   new UnauthorizedException({

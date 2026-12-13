@@ -17,11 +17,12 @@ Security is a requirement for every feature. Each PR lists its measures and test
 
 **Trade-off:** sign-up answers `EMAIL_TAKEN`, which reveals that an e-mail has an account. That keeps sign-up clear for users; the per-IP and per-e-mail limits make bulk checking slow. With e-mail verification, sign-up can answer the same in both cases.
 
-## For app developers (#14)
+## For app developers
 
-- Keep the refresh token in secure storage (Keychain / Android Keystore / an httpOnly cookie on web), never in plain storage.
-- Run one refresh at a time: two parallel refreshes with the same token look like a replay and sign the device out.
-- Refresh shortly before `accessTokenExpiresIn` runs out, so users never see a sign-in screen while active.
+`@streaming/api-client` keeps the access token in memory only, renews it before it expires, runs one renewal at a time (two parallel renewals look like a replay and sign the device out) and clears everything when the server ends the session. Apps only provide its `TokenStore`:
+
+- Native apps: `expo-secure-store` (Keychain / Android Keystore), never AsyncStorage.
+- Web: to be decided in the web app; avoid `localStorage`, which any injected script can read.
 
 ## Planned
 

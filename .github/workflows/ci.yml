@@ -56,7 +56,8 @@ jobs:
 
       - run: pnpm turbo run lint typecheck test build
 
-      - name: OpenAPI spec is up to date
+      - name: OpenAPI spec and API client types are up to date
         run: |
           pnpm --filter @streaming/api openapi
-          git diff --exit-code -- apps/api/openapi.json
+          pnpm --filter @streaming/api-client generate
+          git diff --exit-code -- apps/api/openapi.json packages/api-client/src/schema.ts

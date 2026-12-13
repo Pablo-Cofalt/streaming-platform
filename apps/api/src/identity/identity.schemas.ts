@@ -1,3 +1,4 @@
+import { AVATAR_PATTERN, deviceTypes, limits, platforms } from "@streaming/domain";
 import { z } from "zod";
 
 /** Lowercased and trimmed so "Ana@Mail.com " and "ana@mail.com" are one account. */
@@ -5,25 +6,22 @@ const email = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email({ message: "Enter a valid e-mail address." }).max(254));
+  .pipe(z.email({ message: "Enter a valid e-mail address." }).max(limits.email.max));
 
 /** NIST 800-63B: length over complexity rules; long passphrases allowed. */
 const password = z
   .string()
-  .min(8, "Use at least 8 characters.")
-  .max(128, "Use at most 128 characters.");
+  .min(limits.password.min, `Use at least ${limits.password.min} characters.`)
+  .max(limits.password.max, `Use at most ${limits.password.max} characters.`);
 
 export const deviceSchema = z.object({
-  name: z.string().trim().min(1).max(60),
-  type: z.enum(["tv", "mobile", "tablet", "web"]),
-  platform: z.enum(["android", "ios", "androidtv", "tvos", "web", "tizen", "webos"]),
+  name: z.string().trim().min(1).max(limits.deviceName.max),
+  type: z.enum(deviceTypes),
+  platform: z.enum(platforms),
 });
 
-const profileName = z.string().trim().min(1, "Enter a name.").max(30);
-const avatar = z
-  .string()
-  .regex(/^[a-z0-9-]{1,40}$/)
-  .nullable();
+const profileName = z.string().trim().min(1, "Enter a name.").max(limits.profileName.max);
+const avatar = z.string().regex(AVATAR_PATTERN).nullable();
 
 export const signUpSchema = z
   .object({
@@ -40,7 +38,7 @@ export const signUpSchema = z
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1).max(128),
+  password: z.string().min(1).max(limits.password.max),
   device: deviceSchema,
 });
 
