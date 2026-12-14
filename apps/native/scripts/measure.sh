@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start-up time and navigation smoothness of the app on a device (TV or phone).
-# Usage: scripts/measure.sh <device-ip> <label> [tv|phone]
+# Usage: scripts/measure.sh <device-ip or ip:port> <label> [tv|phone]
 # Needs the API running locally and the release test build installed (README, "Apps").
 # Frame times come from `dumpsys gfxinfo`, like the TV spike (docs/spikes/tv-drm.md).
 set -euo pipefail
@@ -11,7 +11,8 @@ KIND=${3:-tv}
 PKG=com.streaming.mira
 ADB=${ADB:-$(ls /mnt/c/Users/*/AppData/Local/Android/Sdk/platform-tools/adb.exe 2>/dev/null | head -1)}
 ADB=${ADB:-adb}
-DEV="$IP:5555"
+# TVs use adb on port 5555; phones with wireless debugging give their own ip:port.
+[[ "$IP" == *:* ]] && DEV="$IP" || DEV="$IP:5555"
 OUT=${OUT:-measurements}/$LABEL
 mkdir -p "$OUT"
 
@@ -76,13 +77,21 @@ if [[ "$KIND" == tv ]]; then
   done
   frames screens
 else
+  # Screen changes by touch: tap "¿No tenés cuenta? Creá una", then go back.
   open_app
+  a shell uiautomator dump /sdcard/mira-ui.xml >/dev/null
+  center=$(a shell cat /sdcard/mira-ui.xml | tr -d '\r' | grep -m1 -oE '(text|content-desc)="¿No tenés cuenta\? Creá una"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' \
+    | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{printf "%d %d", ($1+$3)/2, ($2+$4)/2}' || true)
+  [[ -n "$center" ]] || { echo "sign-up link not found on screen" >&2; exit 1; }
+  a shell dumpsys gfxinfo "$PKG" reset >/dev/null
   for _ in 1 2 3 4 5; do
-    a shell input swipe 500 1500 500 700 200
-    a shell input swipe 500 700 500 1500 200
+    a shell input tap $center
+    sleep 1.5
+    key BACK
+    sleep 1.5
   done
-  sleep 2
-  frames scroll
+  sleep 1
+  frames screens
 fi
 
 a shell dumpsys meminfo "$PKG" | tr -d '\r' | grep -m1 -E "TOTAL PSS|TOTAL:" | sed "s/^/$LABEL | /" | tee -a "$OUT/summary.txt"
