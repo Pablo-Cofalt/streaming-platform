@@ -1,5 +1,5 @@
-import { colors } from "./colors";
-import { fontWeights, letterSpacing } from "./typography";
+import { colors } from "./colors.js";
+import { fontWeights, letterSpacing } from "./typography.js";
 
 /** Provisional name and wordmark. The brand may change; tokens do not depend on it. */
 export const brand = {

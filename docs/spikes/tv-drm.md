@@ -50,7 +50,9 @@ Pablo also tried the grid with the remote and found it smooth.
 
 Revisit if the real TV home (#28) misses the budget below after optimization. Only the TV UI would move to Compose; the API and API client stay shared.
 
-**TV performance budget** (this device, human pace, Play-style compile): p50 ≤ 16 ms, p90 ≤ 33 ms, cold start ≤ 2 s.
+**TV performance budget** (this device, human pace, Play-style compile): p50 ≤ 16 ms, p90 ≤ 33 ms, cold start ≤ 3 s to the first usable screen.
+
+> Revised in #15. The 1.3 s cold start above is `am start -W` TotalTime, the first Android frame, before any JavaScript runs. Measured from process start to the first usable screen (`apps/native/scripts/measure.sh`), an empty Expo + React Native TV app takes 2.1 s on this TV, so the start-up budget is 3 s.
 
 ## Toolchain notes
 

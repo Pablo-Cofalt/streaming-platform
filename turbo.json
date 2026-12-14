@@ -3,6 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["EXPO_PUBLIC_*", "EXPO_TV"],
       "outputs": ["dist/**"]
     },
     "lint": {},

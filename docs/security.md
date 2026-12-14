@@ -21,7 +21,8 @@ Security is a requirement for every feature. Each PR lists its measures and test
 
 `@streaming/api-client` keeps the access token in memory only, renews it before it expires, runs one renewal at a time (two parallel renewals look like a replay and sign the device out) and clears everything when the server ends the session. Apps only provide its `TokenStore`:
 
-- Native apps: `expo-secure-store` (Keychain / Android Keystore), never AsyncStorage.
+- Native apps (`apps/native`): `expo-secure-store` (Keychain / Android Keystore), device-only and excluded from backups; Android backup is off.
+- Release builds refuse a non-HTTPS API URL. Local test builds (`EXPO_PUBLIC_LOCAL_HTTP=1`, README) are the only exception and are never published.
 - Web: to be decided in the web app; avoid `localStorage`, which any injected script can read.
 
 ## Planned

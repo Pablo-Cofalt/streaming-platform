@@ -12,7 +12,7 @@ import {
   tvMinFocusTarget,
   tvSafeArea,
   typeScale,
-} from "./index";
+} from "./index.js";
 
 const HEX = /^#[0-9A-F]{6}([0-9A-F]{2})?$/;
 

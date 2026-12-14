@@ -55,4 +55,16 @@ pnpm --filter @streaming/api dev     # http://localhost:3000, docs at /docs
 
 After changing endpoints, run `pnpm --filter @streaming/api openapi` and `pnpm --filter @streaming/api-client generate`, and commit both outputs; CI checks they are up to date. API tests need the database running. Security model: [docs/security.md](docs/security.md).
 
+### Apps (phone, tablet and TV)
+
+`apps/native` is one Expo app that builds for phones/tablets and, with `EXPO_TV=1`, for Android TV. Testing on a device against the local API (needs the Android SDK and JDK 17):
+
+```bash
+pnpm --filter @streaming/native apk:tv      # or apk:phone; release build, app id com.streaming.mira
+adb install -r apps/native/android/app/build/outputs/apk/release/app-release.apk
+adb reverse tcp:3000 tcp:3000               # the device reaches the API at 127.0.0.1:3000
+```
+
+These local builds allow plain HTTP to reach this computer; real builds require HTTPS.
+
 Design tokens and rules: [docs/design.md](docs/design.md).

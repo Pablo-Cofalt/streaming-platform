@@ -1,4 +1,4 @@
-import type { Device } from "./devices";
+import type { Device } from "./devices.js";
 
 export const fonts = {
   display: { family: "Sora", weights: [400, 600, 700] },
