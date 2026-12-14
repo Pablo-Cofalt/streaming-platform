@@ -13,6 +13,8 @@ Security is a requirement for every feature. Each PR lists its measures and test
 - **Authorization:** every route needs a session unless marked `@Public()`. Queries are scoped by account, so other accounts' ids answer 404.
 - **Input:** zod validation with length limits, unknown fields dropped, 100 KB body limit.
 - **HTTP:** helmet headers (HSTS, nosniff, CSP in production), CORS only for `CORS_ORIGINS`.
+- **Roles:** `viewer` or `admin`. Admin is granted only with the `admin:grant` script (database access), never through the API, and is read from the database on every request, so revoking it takes effect immediately. Admin routes (`/admin/*`, `@AdminOnly()`) answer 403 to everyone else, and every admin change is logged with the account id.
+- **Catalog:** viewers only get published titles within their profile's age ratings (kids profiles: ATP only); a draft or a title above the rating answers 404 like a missing one. Image links must be `https://` (no `http:`, `data:` or `javascript:`). Catalog answers are `Cache-Control: private`, never stored by shared caches.
 - **Config:** the API won't start with a missing or short `JWT_SECRET`, or the example one in production.
 
 **Trade-off:** sign-up answers `EMAIL_TAKEN`, which reveals that an e-mail has an account. That keeps sign-up clear for users; the per-IP and per-e-mail limits make bulk checking slow. With e-mail verification, sign-up can answer the same in both cases.
@@ -28,6 +30,6 @@ Security is a requirement for every feature. Each PR lists its measures and test
 ## Planned
 
 - E-mail verification, password change and reset (needs an e-mail provider).
-- Kids profiles only see age-appropriate titles (catalog, #16); optional PIN on adult profiles.
+- Optional PIN on adult profiles, so kids can't switch to them.
 - Rate limit storage in Redis once the API runs on several instances (#11).
 - Signed playback URLs and DRM licenses (#24, #25).

@@ -1,8 +1,14 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
+import pg from "pg";
 import { createApp } from "../src/app.js";
 
-export const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://mira:mira@localhost:5433/mira";
+/**
+ * Tests get their own database (created by global-setup), so the data they create never
+ * mixes with the development database or its sample catalog.
+ */
+export const DATABASE_URL =
+  process.env.TEST_DATABASE_URL ?? "postgres://mira:mira@localhost:5433/mira_test";
 export const JWT_SECRET = "test-secret-that-is-long-enough-for-hs256-0123456789";
 
 export const device = { name: "Living room TV", type: "tv", platform: "androidtv" } as const;
@@ -72,4 +78,14 @@ export async function signUp(app: NestFastifyApplication): Promise<SignedUp> {
     profileId: body.profiles[0].id,
     c,
   };
+}
+
+/** Sets an account's role directly, like the admin:grant script does. */
+export async function setRole(email: string, role: "viewer" | "admin"): Promise<void> {
+  const pool = new pg.Pool({ connectionString: DATABASE_URL, max: 1 });
+  try {
+    await pool.query("update accounts set role = $1 where email = $2", [role, email]);
+  } finally {
+    await pool.end();
+  }
 }

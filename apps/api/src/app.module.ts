@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
+import { CatalogModule } from "./catalog/catalog.module.js";
 import { AppThrottlerGuard } from "./common/throttler.guard.js";
 import { validateEnv } from "./config/env.js";
 import { DatabaseModule } from "./database/database.module.js";
@@ -38,6 +39,7 @@ export class AppModule {
         DatabaseModule,
         HealthModule,
         IdentityModule,
+        CatalogModule,
       ],
       // Order matters: rate limiting runs before authentication.
       providers: [

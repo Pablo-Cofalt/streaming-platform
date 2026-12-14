@@ -1,12 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from "@nestjs/common";
-import { ApiBearerAuth, ApiBody, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiBody, ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
+import { error, res } from "../common/api-docs.js";
 import { openApiSchema, ZodPipe } from "../common/zod.js";
 import { type AuthContext, CurrentAuth } from "./auth.decorators.js";
 import {
   type CreateProfileInput,
   createProfileSchema,
-  errorResponse,
   profileResponse,
   type UpdateProfileInput,
   updateProfileSchema,
@@ -14,9 +14,6 @@ import {
 } from "./identity.schemas.js";
 import { ProfilesService } from "./profiles.service.js";
 
-const res = (status: number, schema: z.ZodType, description: string) =>
-  ApiResponse({ status, description, schema: openApiSchema(schema, "output") });
-const error = (status: number, description: string) => res(status, errorResponse, description);
 const idParam = new ZodPipe(uuidParam);
 
 @ApiTags("profiles")
