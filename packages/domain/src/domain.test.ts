@@ -4,6 +4,8 @@ import {
   ageRatings,
   allowedRatings,
   SLUG_PATTERN,
+  canSearch,
+  searchWords,
   errorCodes,
   errorMessage,
   isValidAvatar,
@@ -84,5 +86,29 @@ describe("SLUG_PATTERN", () => {
 
   it.each(["", "Nosferatu", "a--b", "-a", "a-", "../etc", "a b", "ñandú"])("rejects %j", (s) => {
     expect(SLUG_PATTERN.test(s)).toBe(false);
+  });
+});
+
+describe("searchWords", () => {
+  it("lowercases and strips accents, ñ included", () => {
+    expect(searchWords("Metrópolis")).toEqual(["metropolis"]);
+    expect(searchWords("El Señor  de la NOCHE")).toEqual(["el", "senor", "de", "la", "noche"]);
+  });
+
+  it("drops punctuation and symbols that could reach a query", () => {
+    expect(searchWords("  ¡nosferatu!' OR 1=1; --")).toEqual(["nosferatu", "or", "1", "1"]);
+    expect(searchWords("&|!:*()")).toEqual([]);
+  });
+
+  it("keeps at most eight words", () => {
+    expect(searchWords("a b c d e f g h i j")).toHaveLength(8);
+  });
+});
+
+describe("canSearch", () => {
+  it("needs two letters once symbols and spaces are dropped", () => {
+    expect(canSearch("no")).toBe(true);
+    expect(canSearch("¡x!")).toBe(false);
+    expect(canSearch("  ")).toBe(false);
   });
 });

@@ -35,7 +35,28 @@ export const catalogLimits = {
   imageUrl: { max: 500 },
   /** Page size for title listings. */
   page: { default: 24, max: 60 },
+  /** Search text; shorter queries match too much to be useful. */
+  searchQuery: { min: 2, max: 100 },
 } as const;
 
 /** URL-safe identifiers for titles and genres: lowercase letters, digits and dashes. */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Words of a search, lowercased and without accents ("Metrópolis" → "metropolis"),
+ * at most eight. Apps use it to decide when a query is long enough to send.
+ */
+export function searchWords(query: string): string[] {
+  return query
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .slice(0, 8);
+}
+
+/** Whether a query has enough letters to search: one letter would match nearly everything. */
+export function canSearch(query: string): boolean {
+  return searchWords(query).join(" ").length >= catalogLimits.searchQuery.min;
+}

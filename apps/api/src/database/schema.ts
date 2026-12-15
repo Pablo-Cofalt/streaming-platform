@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -116,11 +117,22 @@ export const titles = pgTable(
     posterUrl: varchar("poster_url", { length: 500 }),
     backdropUrl: varchar("backdrop_url", { length: 500 }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    /**
+     * Search fields, kept by database triggers (migration 0003): the name without
+     * accents for typo-tolerant matching, and the weighted words of name, genres and
+     * synopsis. Never written by the app.
+     */
+    searchName: text("search_name").notNull().default(""),
+    searchVector: tsvector("search_vector")
+      .notNull()
+      .default(sql`''::tsvector`),
     ...timestamps,
     updatedAt,
   },
   (t) => [
     index("titles_published_idx").on(t.publishedAt),
+    index("titles_search_name_idx").using("gin", t.searchName.op("gin_trgm_ops")),
+    index("titles_search_vector_idx").using("gin", t.searchVector),
     check("titles_year_check", sql`${t.year} between 1880 and 2100`),
   ],
 );

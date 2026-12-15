@@ -196,6 +196,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/catalog/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["CatalogController_search"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/catalog/titles/{id}": {
     parameters: {
       query?: never;
@@ -1113,6 +1129,70 @@ export interface operations {
               backdropUrl: string | null;
             }[];
             nextOffset: number | null;
+          };
+        };
+      };
+      /** @description NOT_FOUND (profile) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            code: string;
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  CatalogController_search: {
+    parameters: {
+      query: {
+        profileId: string;
+        q: string;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Titles matching the text, best match first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** Format: uuid */
+              id: string;
+              /** @enum {string} */
+              kind: "movie" | "series";
+              slug: string;
+              name: string;
+              year: number | null;
+              /** @enum {string} */
+              rating: "13" | "16" | "18" | "atp";
+              posterUrl: string | null;
+              backdropUrl: string | null;
+            }[];
+            nextOffset: number | null;
+          };
+        };
+      };
+      /** @description VALIDATION_FAILED (text shorter than 2 or longer than 100 characters) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            code: string;
+            message: string;
           };
         };
       };

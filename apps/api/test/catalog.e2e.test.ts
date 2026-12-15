@@ -372,3 +372,88 @@ describe("editing", () => {
     expect(res.json().publishedAt).not.toBeNull();
   });
 });
+
+describe("search", () => {
+  // Made-up words, so only this test's titles can match them.
+  const word = () =>
+    Array.from({ length: 9 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join(
+      "",
+    );
+  const search = async (q: string, profileId?: string) => {
+    const res = await viewerGet(`/search?q=${encodeURIComponent(q)}`, profileId);
+    expect(res.statusCode, res.body).toBe(200);
+    return (res.json() as { items: { id: string }[] }).items.map((t) => t.id);
+  };
+
+  it("finds titles ignoring case and accents, also half typed", async () => {
+    const w = word();
+    const title = await createTitle({ name: `La ${w}ópolis` });
+    expect(await search(`${w.toUpperCase()}OPOLIS`)).toEqual([title.id]);
+    expect(await search(`la ${w}op`)).toEqual([title.id]);
+  });
+
+  it("forgives a typo in the name", async () => {
+    const w = word();
+    const title = await createTitle({ name: `${w}tenebroso` });
+    const typo = `${w.slice(0, 4)}${w.slice(5)}tenebroso`; // one letter missing
+    expect(await search(typo)).toContain(title.id);
+  });
+
+  it("matches synopsis and genre words, ranking name matches first", async () => {
+    const w = word();
+    const genre = await adminCall("POST", "/genres", { slug: `genero-${w}`, name: `Cine ${w}` });
+    const byGenre = await createTitle({ genreIds: [genre.json().id] });
+    const bySynopsis = await createTitle({ synopsis: `Una historia sobre ${w} y su familia.` });
+    const byName = await createTitle({ name: `El ${w}` });
+    const ids = await search(w);
+    expect(ids[0]).toBe(byName.id);
+    expect(ids).toEqual(expect.arrayContaining([byGenre.id, bySynopsis.id]));
+  });
+
+  it("follows catalog changes: renamed titles and genres, genre assignment", async () => {
+    const [before, after, genreWord] = [word(), word(), word()];
+    const title = await createTitle({ name: before });
+    await adminCall("PATCH", `/titles/${title.id}`, { name: after });
+    expect(await search(before)).toEqual([]);
+    expect(await search(after)).toEqual([title.id]);
+
+    const genre = await createGenre();
+    await adminCall("PATCH", `/titles/${title.id}`, { genreIds: [genre.id] });
+    await adminCall("PATCH", `/genres/${genre.id}`, { name: `Cine ${genreWord}` });
+    expect(await search(genreWord)).toEqual([title.id]);
+    await adminCall("PATCH", `/titles/${title.id}`, { genreIds: [] });
+    expect(await search(genreWord)).toEqual([]);
+  });
+
+  it("respects publishing and the profile's ratings", async () => {
+    const w = word();
+    const draft = await createTitle({ name: `${w} borrador` }, false);
+    const adult = await createTitle({ name: `${w} adultos`, rating: "18" });
+    const family = await createTitle({ name: `${w} familia` });
+    const ids = await search(w);
+    expect(ids).not.toContain(draft.id);
+    expect(ids).toEqual(expect.arrayContaining([adult.id, family.id]));
+    expect(await search(w, kidsProfileId)).toEqual([family.id]);
+  });
+
+  it("pages results", async () => {
+    const w = word();
+    for (let i = 0; i < 3; i++) await createTitle({ name: `${w} ${i}` });
+    const first = await viewerGet(`/search?q=${w}&limit=2`);
+    expect(first.json().items).toHaveLength(2);
+    expect(first.json().nextOffset).toBe(2);
+    const second = await viewerGet(`/search?q=${w}&limit=2&offset=2`);
+    expect(second.json().items).toHaveLength(1);
+    expect(second.json().nextOffset).toBeNull();
+  });
+
+  it("validates the text and treats query syntax as plain text", async () => {
+    for (const q of ["a", " b ", "x".repeat(101)]) {
+      const res = await viewerGet(`/search?q=${encodeURIComponent(q)}`);
+      expect(res.statusCode).toBe(400);
+      expect(res.json().code).toBe("VALIDATION_FAILED");
+    }
+    for (const q of ["%%", "&|!:*()", "' OR 'qx'='qx' --", "\\x"])
+      expect(await search(q)).toEqual([]);
+  });
+});

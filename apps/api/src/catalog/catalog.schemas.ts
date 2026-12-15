@@ -102,6 +102,11 @@ export const titleListQuery = profileQuery.extend({
   ...pageParams,
 });
 
+export const searchQuery = profileQuery.extend({
+  q: z.string().trim().min(L.searchQuery.min).max(L.searchQuery.max),
+  ...pageParams,
+});
+
 export const adminTitleListQuery = z.object({
   q: z.string().trim().max(L.titleName.max).optional(),
   ...pageParams,
@@ -118,6 +123,7 @@ export type GenreUpdate = z.infer<typeof genreUpdate>;
 export type RailInput = z.infer<typeof railInput>;
 export type RailUpdate = z.infer<typeof railUpdate>;
 export type TitleListQuery = z.infer<typeof titleListQuery>;
+export type SearchQuery = z.infer<typeof searchQuery>;
 export type AdminTitleListQuery = z.infer<typeof adminTitleListQuery>;
 
 // ---------- Output ----------
