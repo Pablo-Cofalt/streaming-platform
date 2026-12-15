@@ -1,13 +1,13 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
-import { ApiBearerAuth, ApiBody, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiBody, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { z } from "zod";
+import { error, res } from "../common/api-docs.js";
 import { openApiSchema, ZodPipe } from "../common/zod.js";
 import { type AuthContext, CurrentAuth, Public } from "./auth.decorators.js";
 import {
   accountResponse,
   authResponse,
-  errorResponse,
   type LoginInput,
   loginSchema,
   refreshSchema,
@@ -25,10 +25,6 @@ const AUTH_LIMITS = {
   default: { limit: 10, ttl: MINUTE },
   account: { limit: 10, ttl: 15 * MINUTE },
 };
-
-const res = (status: number, schema: z.ZodType, description: string) =>
-  ApiResponse({ status, description, schema: openApiSchema(schema, "output") });
-const error = (status: number, description: string) => res(status, errorResponse, description);
 
 @ApiTags("auth")
 @Controller("auth")

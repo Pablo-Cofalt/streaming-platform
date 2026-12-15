@@ -12,6 +12,8 @@ export const errorCodes = [
   "PROFILE_LIMIT",
   "LAST_PROFILE",
   "NOT_FOUND",
+  "FORBIDDEN",
+  "ALREADY_EXISTS",
   "VALIDATION_FAILED",
   "NETWORK",
   "UNKNOWN",
@@ -42,6 +44,10 @@ export function errorMessage(code: string, details: { retryAfterSeconds?: number
       return "La cuenta necesita al menos un perfil.";
     case "NOT_FOUND":
       return "No encontramos lo que buscás.";
+    case "FORBIDDEN":
+      return "No tenés permiso para hacer esto.";
+    case "ALREADY_EXISTS":
+      return "Ya existe algo con ese nombre o dirección.";
     case "VALIDATION_FAILED":
       return "Revisá los datos ingresados.";
     case "NETWORK":

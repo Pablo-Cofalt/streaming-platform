@@ -1,6 +1,7 @@
 import {
   type CanActivate,
   type ExecutionContext,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -8,8 +9,8 @@ import {
 import { Reflector } from "@nestjs/core";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { type Database, DB } from "../database/database.module.js";
-import { sessions } from "../database/schema.js";
-import { type AuthedRequest, IS_PUBLIC } from "./auth.decorators.js";
+import { accounts, sessions } from "../database/schema.js";
+import { type AuthedRequest, IS_ADMIN_ONLY, IS_PUBLIC } from "./auth.decorators.js";
 import { TokensService } from "./tokens.service.js";
 
 export const unauthenticated = () =>
@@ -42,8 +43,9 @@ export class AuthGuard implements CanActivate {
     if (!claims) throw unauthenticated();
 
     const [session] = await this.db
-      .select({ id: sessions.id })
+      .select({ id: sessions.id, role: accounts.role })
       .from(sessions)
+      .innerJoin(accounts, eq(accounts.id, sessions.accountId))
       .where(
         and(
           eq(sessions.id, claims.sessionId),
@@ -54,7 +56,15 @@ export class AuthGuard implements CanActivate {
       );
     if (!session) throw unauthenticated();
 
-    req.auth = claims;
+    const adminOnly = this.reflector.getAllAndOverride<boolean>(IS_ADMIN_ONLY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (adminOnly && session.role !== "admin") {
+      throw new ForbiddenException({ code: "FORBIDDEN", message: "Admins only." });
+    }
+
+    req.auth = { ...claims, role: session.role };
     return true;
   }
 }

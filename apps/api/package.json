@@ -12,6 +12,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/database/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env src/database/seed.ts",
+    "admin:grant": "tsx --env-file-if-exists=.env src/scripts/admin-role.ts grant",
+    "admin:revoke": "tsx --env-file-if-exists=.env src/scripts/admin-role.ts revoke",
     "openapi": "nest build && node dist/openapi.js"
   },
   "dependencies": {

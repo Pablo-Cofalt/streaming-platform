@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ageRatingLabels,
+  ageRatings,
+  allowedRatings,
+  SLUG_PATTERN,
   errorCodes,
   errorMessage,
   isValidAvatar,
@@ -56,5 +60,29 @@ describe("form validation", () => {
     expect(validateProfileName("x".repeat(31))).toMatch(/30/);
     expect(isValidAvatar("rocket-2")).toBe(true);
     expect(isValidAvatar("../etc")).toBe(false);
+  });
+});
+
+describe("allowedRatings", () => {
+  it("limits kids profiles to ATP", () => {
+    expect(allowedRatings({ isKids: true })).toEqual(["atp"]);
+  });
+
+  it("lets other profiles see every rating", () => {
+    expect(allowedRatings({ isKids: false })).toEqual([...ageRatings]);
+  });
+
+  it("has a label for every rating", () => {
+    for (const r of ageRatings) expect(ageRatingLabels[r]).toMatch(/^(ATP|\+\d+)$/);
+  });
+});
+
+describe("SLUG_PATTERN", () => {
+  it("accepts lowercase words joined by dashes", () => {
+    expect(SLUG_PATTERN.test("night-of-the-living-dead-1968")).toBe(true);
+  });
+
+  it.each(["", "Nosferatu", "a--b", "-a", "a-", "../etc", "a b", "ñandú"])("rejects %j", (s) => {
+    expect(SLUG_PATTERN.test(s)).toBe(false);
   });
 });
