@@ -26,3 +26,16 @@ export type LoginBody = Body<"/auth/login", "post">;
 export type DeviceInfo = LoginBody["device"];
 export type CreateProfileBody = Body<"/profiles", "post">;
 export type UpdateProfileBody = Body<"/profiles/{id}", "patch">;
+
+type Query<P extends keyof paths> = paths[P] extends { get: { parameters: { query?: infer Q } } }
+  ? NonNullable<Q>
+  : never;
+
+export type HomeResponse = Ok<"/catalog/home", "get", 200>;
+export type Rail = HomeResponse["rails"][number];
+export type TitleCard = Rail["titles"][number];
+export type TitlePage = Ok<"/catalog/search", "get", 200>;
+export type TitleDetail = Ok<"/catalog/titles/{id}", "get", 200>;
+export type Season = TitleDetail["seasons"][number];
+export type Episode = Season["episodes"][number];
+export type SearchParams = Query<"/catalog/search">;

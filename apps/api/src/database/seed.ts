@@ -1,11 +1,15 @@
 // Development sample catalog: classic films and serials in the US public domain, with
 // public-domain posters from Wikimedia Commons. Never for production (refuses to run there).
 // Usage: pnpm --filter @streaming/api db:seed   (idempotent: run it again to reset the sample)
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgeRating } from "@streaming/domain";
 import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
+import { SAMPLE_IMAGES_DIR } from "./sample-images.js";
 import * as schema from "./schema.js";
 import { episodes, genres, railItems, rails, seasons, titleGenres, titles } from "./schema.js";
 
@@ -327,7 +331,11 @@ const sample: SampleTitle[] = [
 const homeRows: { name: string; slugs: string[] }[] = [
   {
     name: "Clásicos del cine mudo",
-    slugs: sample.filter((t) => t.genres.includes("cine-mudo")).map((t) => t.slug),
+    // Dramas and fantasy first: the comedies lead the next row, so the two don't look alike.
+    slugs: sample
+      .filter((t) => t.genres.includes("cine-mudo"))
+      .sort((a, b) => Number(a.genres.includes("comedia")) - Number(b.genres.includes("comedia")))
+      .map((t) => t.slug),
   },
   {
     name: "Para reír",
@@ -344,7 +352,41 @@ const homeRows: { name: string; slugs: string[] }[] = [
   },
 ];
 
-export async function seed(databaseUrl: string): Promise<void> {
+/**
+ * Downloads the sample posters once, so devices load them from the dev API instead of
+ * Wikimedia, which rate-limits apps that ask for many images at once (HTTP 429).
+ * Returns the local URL of each poster, by slug; failed downloads keep the remote URL.
+ */
+async function downloadPosters(baseUrl: string): Promise<Map<string, string>> {
+  await mkdir(SAMPLE_IMAGES_DIR, { recursive: true });
+  const urls = new Map<string, string>();
+  for (const t of sample) {
+    const file = path.join(SAMPLE_IMAGES_DIR, `${t.slug}.jpg`);
+    if (!existsSync(file)) {
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        // Wikimedia asks clients to say who they are. Network errors count as a failed try.
+        const res = await fetch(t.poster, {
+          headers: { "User-Agent": "Mira/0.1 (dev sample catalog download)" },
+        }).catch(() => null);
+        if (res?.ok) {
+          await writeFile(file, Buffer.from(await res.arrayBuffer()));
+          break;
+        }
+        // 429: too many requests. Back off and try again.
+        await new Promise((r) => setTimeout(r, 5000 * attempt));
+      }
+      // One at a time with a pause: Wikimedia limits bursts.
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    if (existsSync(file)) urls.set(t.slug, `${baseUrl}/${t.slug}.jpg`);
+  }
+  return urls;
+}
+
+export async function seed(
+  databaseUrl: string,
+  posters: Map<string, string> = new Map(),
+): Promise<void> {
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
   const db = drizzle(pool, { schema });
   try {
@@ -369,7 +411,7 @@ export async function seed(databaseUrl: string): Promise<void> {
           year: t.year,
           rating: t.rating,
           runtimeMinutes: t.chapters ? null : (t.runtimeMinutes ?? null),
-          posterUrl: t.poster,
+          posterUrl: posters.get(t.slug) ?? t.poster,
           backdropUrl: null,
         };
         const [row] = await tx
@@ -445,6 +487,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  await seed(url);
+  // Devices reach the dev API at 127.0.0.1:3000 through `adb reverse` (README, "Apps").
+  const base = process.env.SAMPLE_IMAGES_URL ?? "http://127.0.0.1:3000/sample-images";
+  const posters = await downloadPosters(base);
+  await seed(url, posters);
+  console.log(`Posters served by the dev API: ${posters.size} of ${sample.length}.`);
   console.log(`Sample catalog loaded: ${sample.length} titles, ${homeRows.length} home rows.`);
 }

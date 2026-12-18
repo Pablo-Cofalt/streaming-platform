@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { currentDevice, isTV } from "../device/device";
+import { catalogCache } from "../catalog/api";
 import { mira, setSessionEndedHandler } from "./api";
 import { initialProfile } from "./profile-choice";
 import { lastProfile } from "./storage";
@@ -49,13 +50,24 @@ async function enter(account: Account, profiles: Profile[]): Promise<SessionStat
   };
 }
 
+/**
+ * The saved session starts resuming as soon as the app's code loads, before the first
+ * render, so the network request overlaps React's start-up. Used by the first attempt.
+ */
+let launchRestore: Promise<boolean> | null = mira.auth.restore();
+// Errors are handled where it is awaited; this only avoids an "unhandled" warning meanwhile.
+launchRestore.catch(() => undefined);
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   // The API ended the session (signed out elsewhere, revoked): back to sign-in.
   useEffect(() => {
-    setSessionEndedHandler(() => setState({ status: "signed-out", reason: "expired" }));
+    setSessionEndedHandler(() => {
+      catalogCache.clear();
+      setState({ status: "signed-out", reason: "expired" });
+    });
   }, []);
 
   // Launch: resume the saved session with no sign-in screen in between.
@@ -63,7 +75,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        if (!(await mira.auth.restore())) {
+        const restoring = launchRestore ?? mira.auth.restore();
+        launchRestore = null;
+        if (!(await restoring)) {
           if (!cancelled) setState({ status: "signed-out" });
           return;
         }
@@ -114,6 +128,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await mira.auth.logout();
+    catalogCache.clear();
     setState({ status: "signed-out" });
   }, []);
 

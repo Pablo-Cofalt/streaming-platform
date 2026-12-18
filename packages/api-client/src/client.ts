@@ -47,6 +47,13 @@ export function createMiraClient(options: MiraClientOptions) {
   let accessToken: string | null = null;
   let renewAt = 0;
   let refreshing: Promise<boolean> | null = null;
+  /**
+   * The last write of the refresh token. Renewals don't wait for it (the secure store is
+   * slow on low-end TVs and it would delay every launch), but the next read, renewal or
+   * sign-out does, so the stored token is never stale or brought back after sign-out.
+   */
+  let saving: Promise<void> = Promise.resolve();
+  const settled = () => saving.catch(() => undefined);
 
   async function send(request: Request): Promise<Response> {
     try {
@@ -56,15 +63,18 @@ export function createMiraClient(options: MiraClientOptions) {
     }
   }
 
-  async function applyTokens(tokens: Tokens): Promise<void> {
+  /** Tokens are usable at once; the returned promise ends when the store has them. */
+  function applyTokens(tokens: Tokens): Promise<void> {
     accessToken = tokens.accessToken;
     renewAt = now() + tokens.accessTokenExpiresIn * 1000 - margin;
-    await store.set(tokens.refreshToken);
+    saving = settled().then(() => store.set(tokens.refreshToken));
+    return saving;
   }
 
   async function forget(): Promise<void> {
     accessToken = null;
     renewAt = 0;
+    await settled();
     await store.clear();
   }
 
@@ -72,6 +82,7 @@ export function createMiraClient(options: MiraClientOptions) {
   function refresh(): Promise<boolean> {
     refreshing ??= (async () => {
       try {
+        await settled();
         const refreshToken = await store.get();
         if (!refreshToken) return false;
         const response = await send(
@@ -87,7 +98,8 @@ export function createMiraClient(options: MiraClientOptions) {
           return false;
         }
         if (!response.ok) throw await ApiError.fromResponse(response);
-        await applyTokens((await response.json()) as Tokens);
+        // Not awaited: requests can go out while the store writes the new refresh token.
+        void applyTokens((await response.json()) as Tokens);
         return true;
       } finally {
         refreshing = null;

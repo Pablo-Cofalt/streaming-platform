@@ -15,3 +15,4 @@ coverage/
 .terraform/
 *.tfstate
 *.tfstate.*
+.sample-images/
