@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Start-up time and navigation smoothness of the app on a device (TV or phone).
-# Usage: scripts/measure.sh <device-ip or ip:port> <label> [tv|phone]
+# Usage: scripts/measure.sh <device-ip or ip:port> <label> [tv|phone] [auth|browse]
+# auth: signed out (sign-in and sign-up screens). browse: signed in with a single profile,
+# on the home, with the dev catalog loaded (pnpm --filter @streaming/api db:seed).
 # Needs the API running locally and the release test build installed (README, "Apps").
 # Frame times come from `dumpsys gfxinfo`, like the TV spike (docs/spikes/tv-drm.md).
 set -euo pipefail
@@ -8,6 +10,7 @@ set -euo pipefail
 IP=${1:?usage: measure.sh <device-ip> <label> [tv|phone]}
 LABEL=${2:?label}
 KIND=${3:-tv}
+FLOW=${4:-auth}
 PKG=com.streaming.mira
 ADB=${ADB:-$(ls /mnt/c/Users/*/AppData/Local/Android/Sdk/platform-tools/adb.exe 2>/dev/null | head -1)}
 ADB=${ADB:-adb}
@@ -58,7 +61,60 @@ open_app() {
   a shell dumpsys gfxinfo "$PKG" reset >/dev/null
 }
 
-if [[ "$KIND" == tv ]]; then
+# Centre of the first element whose text or description is exactly $1.
+center_of() {
+  a shell uiautomator dump /sdcard/mira-ui.xml >/dev/null
+  a shell cat /sdcard/mira-ui.xml | tr -d '\r' | grep -m1 -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" \
+    | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{printf "%d %d", ($1+$3)/2, ($2+$4)/2}' || true
+}
+
+if [[ "$FLOW" == browse && "$KIND" == tv ]]; then
+  # Along the rows and back up, at remote-control pace; the hero starts focused.
+  open_app
+  for _ in 1 2 3; do
+    key DPAD_DOWN
+    for _ in 1 2 3 4 5 6; do key DPAD_RIGHT; done
+    for _ in 1 2 3 4 5 6; do key DPAD_LEFT; done
+  done
+  key DPAD_UP DPAD_UP DPAD_UP
+  sleep 2
+  frames rails
+  # Open a title from the first row and come back.
+  open_app
+  key DPAD_DOWN
+  for _ in 1 2 3 4 5; do
+    key DPAD_CENTER
+    sleep 2
+    key BACK
+    sleep 2
+  done
+  frames detail
+elif [[ "$FLOW" == browse ]]; then
+  # Scroll the home down and up, then open "Más info" and come back.
+  open_app
+  read -r w h < <(a shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+  for _ in 1 2 3; do
+    a shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
+    sleep 0.5
+  done
+  for _ in 1 2 3; do
+    a shell input swipe $((w / 2)) $((h / 4)) $((w / 2)) $((h * 3 / 4)) 300
+    sleep 0.5
+  done
+  sleep 1
+  frames scroll
+  open_app
+  info=$(center_of "Más info")
+  [[ -n "$info" ]] || { echo "\"Más info\" not found on screen" >&2; exit 1; }
+  a shell dumpsys gfxinfo "$PKG" reset >/dev/null
+  for _ in 1 2 3 4 5; do
+    a shell input tap $info
+    sleep 2
+    key BACK
+    sleep 2
+  done
+  frames detail
+elif [[ "$KIND" == tv ]]; then
   # Focus moves only, at remote-control pace.
   open_app
   for _ in 1 2 3 4 5 6; do
@@ -79,9 +135,7 @@ if [[ "$KIND" == tv ]]; then
 else
   # Screen changes by touch: tap "¿No tenés cuenta? Creá una", then go back.
   open_app
-  a shell uiautomator dump /sdcard/mira-ui.xml >/dev/null
-  center=$(a shell cat /sdcard/mira-ui.xml | tr -d '\r' | grep -m1 -oE '(text|content-desc)="¿No tenés cuenta\? Creá una"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' \
-    | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{printf "%d %d", ($1+$3)/2, ($2+$4)/2}' || true)
+  center=$(center_of "¿No tenés cuenta\\? Creá una")
   [[ -n "$center" ]] || { echo "sign-up link not found on screen" >&2; exit 1; }
   a shell dumpsys gfxinfo "$PKG" reset >/dev/null
   for _ in 1 2 3 4 5; do

@@ -162,6 +162,37 @@ describe("staying signed in", () => {
     expect(mira.auth.isSignedIn()).toBe(true);
   });
 
+  it("doesn't wait for the slow secure store, yet never reads or clears it mid-write", async () => {
+    const { mira, server, store } = setup({ token: "refresh-0" });
+    server.s.refreshToken = "refresh-0";
+    let finishWrite = () => {};
+    const write = store.set.bind(store);
+    store.set = (t) =>
+      new Promise((resolve) => {
+        finishWrite = () => void write(t).then(resolve);
+      });
+
+    expect(await mira.auth.restore()).toBe(true);
+    expect(store.value).toBe("refresh-0"); // still writing
+    expect(await mira.call(mira.api.GET("/profiles"))).toEqual([]);
+
+    // A renewal now must use the new token, so it waits for the write.
+    const renewal = mira.auth.restore();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(server.s.refreshCalls).toBe(1);
+    finishWrite();
+    expect(await renewal).toBe(true);
+    expect(server.s.refreshCalls).toBe(2);
+
+    // Signing out while a write is pending leaves nothing behind.
+    const pendingLogout = mira.auth.logout();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(store.value).toBe("refresh-1"); // the renewal's write hasn't finished
+    finishWrite();
+    await pendingLogout;
+    expect(store.value).toBeNull();
+  });
+
   it("asks to sign in on launch when nothing is saved, without calling the API", async () => {
     const { mira, server } = setup();
     expect(await mira.auth.restore()).toBe(false);

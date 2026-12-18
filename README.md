@@ -60,6 +60,8 @@ pnpm --filter @streaming/api db:seed
 pnpm --filter @streaming/api admin:grant <email>     # admin:revoke to undo
 ```
 
+The seed downloads the sample posters once to `apps/api/.sample-images/` and the dev API serves them at `/sample-images/`, because Wikimedia rate-limits apps that load many images at once.
+
 API tests use their own database, `mira_test`, created automatically (override with `TEST_DATABASE_URL`).
 
 After changing endpoints, run `pnpm --filter @streaming/api openapi` and `pnpm --filter @streaming/api-client generate`, and commit both outputs; CI checks they are up to date. API tests need the database running. Security model: [docs/security.md](docs/security.md).
