@@ -45,7 +45,8 @@ function Navigator() {
       }}
     >
       <Stack.Protected guard={signedIn && !!session.profile}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="title/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !session.profile}>
         <Stack.Screen name="profiles" />
