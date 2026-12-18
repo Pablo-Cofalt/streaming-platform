@@ -1,11 +1,11 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { type AgeRating, allowedRatings } from "@streaming/domain";
-import { and, asc, desc, eq, exists, inArray, isNotNull } from "drizzle-orm";
+import { type AgeRating, allowedRatings, canSearch, searchWords } from "@streaming/domain";
+import { and, asc, desc, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { type Database, DB } from "../database/database.module.js";
 import { genres, profiles, railItems, rails, titleGenres, titles } from "../database/schema.js";
 import { TtlCache } from "./cache.js";
 import { cardColumns, genreColumns, loadTitleDetail } from "./catalog.queries.js";
-import type { TitleListQuery } from "./catalog.schemas.js";
+import type { SearchQuery, TitleListQuery } from "./catalog.schemas.js";
 
 export const notFound = () =>
   new NotFoundException({ code: "NOT_FOUND", message: "That title doesn't exist." });
@@ -91,6 +91,49 @@ export class CatalogService {
         )
         .orderBy(desc(titles.publishedAt), asc(titles.id))
         // One extra row tells whether there is a next page.
+        .limit(limit + 1)
+        .offset(offset);
+      const more = rows.length > limit;
+      return { items: rows.slice(0, limit), nextOffset: more ? offset + limit : null };
+    });
+  }
+
+  /**
+   * Titles matching the words, best first. A title matches when its words do (the last
+   * one may be half typed), its name contains the text, or its name is close enough
+   * to it to forgive a typo. Search fields are filled by database triggers.
+   */
+  search(query: SearchQuery, ratings: AgeRating[]) {
+    const { limit, offset } = query;
+    // Only a-z, 0-9 and spaces get past searchWords: safe inside tsquery and LIKE syntax.
+    const words = searchWords(query.q);
+    const text = words.join(" ");
+    const key = `search:${ratings.join(",")}:${text}:${limit}:${offset}`;
+    return this.cache.get(key, async () => {
+      // "¡x!" passes validation but leaves one letter, which would match nearly everything.
+      if (!canSearch(text)) return { items: [], nextOffset: null };
+      const prefixQuery = words.map((w, i) => (i === words.length - 1 ? `${w}:*` : w)).join(" & ");
+      const tsQuery = sql`to_tsquery('spanish', ${prefixQuery})`;
+      const contains = sql`${titles.searchName} like ${`%${text}%`}`;
+      const rank = sql`(
+        case when ${titles.searchName} like ${`${text}%`} then 2 else 0 end
+        + case when ${contains} then 1 else 0 end
+        + ts_rank(${titles.searchVector}, ${tsQuery})
+        + word_similarity(${text}, ${titles.searchName}))`;
+      const rows = await this.db
+        .select(cardColumns)
+        .from(titles)
+        .where(
+          and(
+            this.visible(ratings),
+            or(
+              sql`${titles.searchVector} @@ ${tsQuery}`,
+              contains,
+              sql`${text} <% ${titles.searchName}`,
+            ),
+          ),
+        )
+        .orderBy(desc(rank), desc(titles.publishedAt), asc(titles.id))
         .limit(limit + 1)
         .offset(offset);
       const more = rows.length > limit;

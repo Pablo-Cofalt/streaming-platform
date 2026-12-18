@@ -9,6 +9,8 @@ import {
   genreResponse,
   homeResponse,
   profileQuery,
+  type SearchQuery,
+  searchQuery,
   titleDetail,
   type TitleListQuery,
   titleListQuery,
@@ -48,6 +50,22 @@ export class CatalogController {
     @Query(new ZodPipe(titleListQuery)) query: TitleListQuery,
   ) {
     return this.catalog.list(query, await this.catalog.ratingsFor(auth.accountId, query.profileId));
+  }
+
+  @Get("search")
+  @cacheFor()
+  @queryParams(searchQuery)
+  @res(200, titlePage, "Titles matching the text, best match first")
+  @error(400, "VALIDATION_FAILED (text shorter than 2 or longer than 100 characters)")
+  @error(404, "NOT_FOUND (profile)")
+  async search(
+    @CurrentAuth() auth: AuthContext,
+    @Query(new ZodPipe(searchQuery)) query: SearchQuery,
+  ) {
+    return this.catalog.search(
+      query,
+      await this.catalog.ratingsFor(auth.accountId, query.profileId),
+    );
   }
 
   @Get("titles/:id")
