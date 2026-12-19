@@ -8,7 +8,7 @@ import {
   tvSafeArea,
   typeScale,
 } from "@streaming/ui-tokens";
-import { useMemo } from "react";
+import { createContext, createElement, type ReactNode, useContext, useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { useFormFactor } from "../device/device";
 
@@ -23,7 +23,7 @@ export function tvLayoutScale(heightDp: number): number {
   return Math.min(1, heightDp / 810);
 }
 
-export function useTheme() {
+function useComputedTheme() {
   const formFactor = useFormFactor();
   const { width, height } = useWindowDimensions();
   return useMemo(() => {
@@ -63,4 +63,20 @@ export function useTheme() {
   }, [formFactor, width, height]);
 }
 
-export type Theme = ReturnType<typeof useTheme>;
+export type Theme = ReturnType<typeof useComputedTheme>;
+
+const ThemeContext = createContext<Theme | null>(null);
+
+/**
+ * Computes the theme once for the whole app. Every Text reads it, so a screen with many
+ * texts doesn't redo the work (or subscribe to window size) once per text.
+ */
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  return createElement(ThemeContext.Provider, { value: useComputedTheme() }, children);
+}
+
+export function useTheme(): Theme {
+  const theme = useContext(ThemeContext);
+  if (!theme) throw new Error("useTheme outside ThemeProvider");
+  return theme;
+}

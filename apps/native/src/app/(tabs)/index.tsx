@@ -3,7 +3,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { catalogQueries, useQuery } from "@/catalog/api";
+import { catalogQueries, usePrefetchTitle, useQuery } from "@/catalog/api";
 import { pickHero } from "@/catalog/hero";
 import { useOpenTitle } from "@/catalog/navigation";
 import { useSession } from "@/session/session";
@@ -53,6 +53,7 @@ function HomeRows({
   }, []);
   // The hero's synopsis comes with its detail, which also makes "Más info" open instantly.
   const detail = useQuery(hero ? catalogQueries.title(hero.id, profileId) : null);
+  const prefetch = usePrefetchTitle(profileId);
 
   if (!hero) {
     return (
@@ -67,7 +68,7 @@ function HomeRows({
       style={styles.root}
       data={rails}
       keyExtractor={(r) => r.id}
-      renderItem={({ item }) => <Rail rail={item} onOpen={onOpen} />}
+      renderItem={({ item }) => <Rail rail={item} onOpen={onOpen} onFocusTitle={prefetch} />}
       ItemSeparatorComponent={() => <View style={{ height: tv ? spacing[4] : spacing[6] }} />}
       ListHeaderComponent={
         <View

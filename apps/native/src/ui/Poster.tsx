@@ -9,17 +9,21 @@ export const Poster = memo(function Poster({
   width,
   height,
   onOpen,
+  onFocusTitle,
   preferredFocus,
 }: {
   title: TitleCard;
   width: number;
   height: number;
   onOpen: (title: TitleCard) => void;
+  /** TV: focus rests on this poster (used to prefetch its detail). */
+  onFocusTitle?: (title: TitleCard) => void;
   preferredFocus?: boolean;
 }) {
   return (
     <Focusable
       onPress={() => onOpen(title)}
+      onFocus={onFocusTitle && (() => onFocusTitle(title))}
       grow
       preferredFocus={preferredFocus}
       accessibilityLabel={title.name}

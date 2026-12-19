@@ -1,6 +1,10 @@
+import { useFocusEffect, usePathname, useRouter } from "expo-router";
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from "expo-router/ui";
-import { StyleSheet, TVFocusGuideView, View } from "react-native";
+import { type Ref, useCallback, useRef, useState } from "react";
+import { BackHandler, type HostInstance, StyleSheet, TVFocusGuideView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { backAction } from "@/navigation/back";
+import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { Focusable } from "@/ui/Focusable";
 import { Text } from "@/ui/Text";
 import { colors, spacing, useTheme } from "@/ui/theme";
@@ -21,6 +25,45 @@ export default function MainLayout() {
   const { layout, tv, sideNav, screenPadding } = useTheme();
   const insets = useSafeAreaInsets();
   const side = layout.navigation === "sidebar" || layout.navigation === "rail";
+  const pathname = usePathname();
+  const router = useRouter();
+  const homeItem = useRef<HostInstance>(null);
+  const navFocused = useRef(false);
+  const [askExit, setAskExit] = useState(false);
+  const focusHome = useCallback(
+    () => (homeItem.current as { requestTVFocus?: () => void } | null)?.requestTVFocus?.(),
+    [],
+  );
+
+  // Back: from Buscar or Perfil, to Inicio. On the TV home, first to the sidebar, then
+  // "¿Salir de Mirá?", so a stray press doesn't close the app. Only while these sections
+  // are in front: a title opened on top handles Back itself.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        const pressedOnNav = navFocused.current;
+        switch (backAction({ pathname, tv, navFocused: pressedOnNav })) {
+          case "go-home":
+            router.navigate("/");
+            // From the sidebar, focus follows to Inicio instead of staying on Perfil.
+            if (tv && pressedOnNav) requestAnimationFrame(focusHome);
+            return true;
+          case "focus-nav":
+            focusHome();
+            return true;
+          case "confirm-exit":
+            setAskExit(true);
+            return true;
+          case "system":
+            return false;
+        }
+      });
+      return () => sub.remove();
+    }, [focusHome, pathname, router, tv]),
+  );
+  const onNavFocus = useCallback((focused: boolean) => {
+    navFocused.current = focused;
+  }, []);
 
   // The visible navigation. On TV a focus guide covers the whole sidebar, so pressing
   // left from anywhere on the screen lands on it, on the current section.
@@ -44,7 +87,12 @@ export default function MainLayout() {
       )}
       {sections.map((s) => (
         <TabTrigger key={s.name} name={s.name} asChild>
-          <NavItem label={s.label} side={side} />
+          <NavItem
+            label={s.label}
+            side={side}
+            onNavFocus={onNavFocus}
+            focusRef={s.name === "index" ? homeItem : undefined}
+          />
         </TabTrigger>
       ))}
     </TVFocusGuideView>
@@ -63,6 +111,16 @@ export default function MainLayout() {
         <TabSlot style={styles.slot} />
         {!side && nav}
       </View>
+      <ConfirmDialog
+        visible={askExit}
+        title="¿Salir de Mirá?"
+        confirmLabel="Salir"
+        onConfirm={() => BackHandler.exitApp()}
+        onCancel={() => {
+          setAskExit(false);
+          requestAnimationFrame(focusHome);
+        }}
+      />
     </Tabs>
   );
 }
@@ -73,11 +131,21 @@ function NavItem({
   side,
   isFocused,
   onPress,
-}: TabTriggerSlotProps & { label: string; side: boolean }) {
+  onNavFocus,
+  focusRef,
+}: TabTriggerSlotProps & {
+  label: string;
+  side: boolean;
+  onNavFocus: (focused: boolean) => void;
+  focusRef?: Ref<HostInstance>;
+}) {
   return (
     <View style={!side && styles.bottomItem}>
       <Focusable
         onPress={() => onPress?.(undefined as never)}
+        onFocus={() => onNavFocus(true)}
+        onBlur={() => onNavFocus(false)}
+        ref={focusRef}
         accessibilityRole="link"
         accessibilityLabel={label}
         style={[styles.item, side ? styles.sideItem : styles.bottomTarget]}

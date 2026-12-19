@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { isTV } from "@/device/device";
 import { SessionProvider, useSession } from "@/session/session";
-import { colors } from "@/ui/theme";
+import { colors, ThemeProvider } from "@/ui/theme";
 
 // Keep the splash until the saved session is checked: no sign-in screen flashes by.
 void SplashScreen.preventAutoHideAsync();
@@ -13,10 +13,12 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <StatusBar style="light" />
-        <Navigator />
-      </SessionProvider>
+      <ThemeProvider>
+        <SessionProvider>
+          <StatusBar style="light" />
+          <Navigator />
+        </SessionProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,6 +1,13 @@
 import { tvFocus } from "@streaming/ui-tokens";
-import { type ReactNode, useState } from "react";
-import { Animated, Pressable, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import { type ReactNode, type Ref, useState } from "react";
+import {
+  Animated,
+  type HostInstance,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  type ViewStyle,
+} from "react-native";
 import { isTV } from "../device/device";
 import { radius } from "./theme";
 
@@ -19,6 +26,11 @@ interface Props {
   accessibilityLabel?: string;
   accessibilityRole?: "button" | "link";
   testID?: string;
+  /** TV: focus arrived or left. Called without re-rendering, e.g. to prefetch. */
+  onFocus?: () => void;
+  onBlur?: () => void;
+  /** The pressable view; on TV it has `requestTVFocus()`. */
+  ref?: Ref<HostInstance>;
 }
 
 /**
@@ -39,6 +51,9 @@ export function Focusable({
   accessibilityLabel,
   accessibilityRole = "button",
   testID,
+  onFocus,
+  onBlur,
+  ref,
 }: Props) {
   // Created once; animated natively, never read during render.
   const [focus] = useState(() => new Animated.Value(0));
@@ -58,8 +73,23 @@ export function Focusable({
       onPress={onPress}
       disabled={disabled}
       hasTVPreferredFocus={preferredFocus}
-      onFocus={isTV ? () => animate(1) : undefined}
-      onBlur={isTV ? () => animate(0) : undefined}
+      ref={ref}
+      onFocus={
+        isTV
+          ? () => {
+              animate(1);
+              onFocus?.();
+            }
+          : undefined
+      }
+      onBlur={
+        isTV
+          ? () => {
+              animate(0);
+              onBlur?.();
+            }
+          : undefined
+      }
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled }}
