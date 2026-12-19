@@ -35,11 +35,14 @@ for i in 1 2 3 4 5; do
   sleep 2
   a shell am start -n "$PKG/.MainActivity" >/dev/null
   line=""
-  for _ in $(seq 1 100); do
+  # Up to 20 s, by the clock: adb calls take anywhere from 30 to 300 ms.
+  deadline=$((SECONDS + 20))
+  while ((SECONDS < deadline)); do
     line=$(a logcat -d -v epoch | tr -d '\r' | grep -m1 "mira:ready" || true)
     [[ -n "$line" ]] && break
     sleep 0.1
   done
+  [[ -n "$line" ]] || { echo "the app never reached its first screen (no mira:ready)" >&2; exit 1; }
   t0=$(a logcat -d -v epoch | tr -d '\r' | grep -m1 "Start proc.*$PKG" | awk '{print $1}' || true)
   t1=$(awk '{print $1}' <<<"$line")
   starts+=("$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%d", (b - a) * 1000 }')")
@@ -68,6 +71,22 @@ center_of() {
     | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{printf "%d %d", ($1+$3)/2, ($2+$4)/2}' || true
 }
 
+# Time until a screen change has settled (ms): from the first frame after the press to the
+# end of the last heavy frame (over 33 ms). Screen changes have no animation, so what a
+# viewer notices is this delay, not the dropped frames inside it.
+settle() {
+  a shell dumpsys gfxinfo "$PKG" framestats | tr -d '\r' | awk -F, '
+    /^Flags,/ { h = 1; for (i = 1; i <= NF; i++) c[$i] = i; next }
+    /^---PROFILEDATA---/ && h { h = 0 }
+    h && /^[0-9]/ {
+      iv = $c["IntendedVsync"]; fc = $c["FrameCompleted"]
+      if (!first || iv < first) first = iv
+      if (fc - iv > 33e6 && fc > last) last = fc
+      if (!firstEnd || iv == first) firstEnd = fc
+    }
+    END { printf "%d", ((last ? last : firstEnd) - first) / 1e6 }'
+}
+
 if [[ "$FLOW" == browse && "$KIND" == tv ]]; then
   # Along the rows and back up, at remote-control pace; the hero starts focused.
   open_app
@@ -79,16 +98,23 @@ if [[ "$FLOW" == browse && "$KIND" == tv ]]; then
   key DPAD_UP DPAD_UP DPAD_UP
   sleep 2
   frames rails
-  # Open a title from the first row and come back.
+  # Open a title from the first row and come back; each change timed on its own.
   open_app
   key DPAD_DOWN
+  sleep 1
+  opens=(); backs=()
   for _ in 1 2 3 4 5; do
+    a shell dumpsys gfxinfo "$PKG" reset >/dev/null
     key DPAD_CENTER
     sleep 2
+    opens+=("$(settle)")
+    a shell dumpsys gfxinfo "$PKG" reset >/dev/null
     key BACK
     sleep 2
+    backs+=("$(settle)")
   done
-  frames detail
+  med() { printf '%s\n' "$@" | sort -n | sed -n 3p; }
+  say "open a title (ms): ${opens[*]} | median $(med "${opens[@]}") | back: ${backs[*]} | median $(med "${backs[@]}")"
 elif [[ "$FLOW" == browse ]]; then
   # Scroll the home down and up, then open "Más info" and come back.
   open_app

@@ -77,3 +77,25 @@ export function useDebounced<T>(value: T, ms: number): T {
   }, [value, ms]);
   return settled;
 }
+
+/**
+ * TV: fetches a title's detail when focus rests on its poster, so opening it builds the
+ * screen once, with data, instead of a spinner first and the whole screen again after.
+ * Only the last poster counts, and only after a short rest: moving along a row is free.
+ */
+export function usePrefetchTitle(profileId: string | undefined, restMs = 350) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  return useCallback(
+    (title: { id: string }) => {
+      if (timer.current) clearTimeout(timer.current);
+      if (!profileId) return;
+      const query = catalogQueries.title(title.id, profileId);
+      if (catalogCache.isFresh(query.key)) return;
+      timer.current = setTimeout(() => {
+        catalogCache.fetch(query.key, query.load).catch(() => undefined);
+      }, restMs);
+    },
+    [profileId, restMs],
+  );
+}

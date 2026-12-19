@@ -13,9 +13,11 @@ export const FOCUS_ROOM = spacing[3];
 export const Rail = memo(function Rail({
   rail,
   onOpen,
+  onFocusTitle,
 }: {
   rail: RailData;
   onOpen: (title: TitleCard) => void;
+  onFocusTitle?: (title: TitleCard) => void;
 }) {
   const { poster, gap, screenPadding } = useTheme();
   return (
@@ -28,7 +30,13 @@ export const Rail = memo(function Rail({
         data={rail.titles}
         keyExtractor={(t) => t.id}
         renderItem={({ item }) => (
-          <Poster title={item} width={poster.width} height={poster.height} onOpen={onOpen} />
+          <Poster
+            title={item}
+            width={poster.width}
+            height={poster.height}
+            onOpen={onOpen}
+            onFocusTitle={onFocusTitle}
+          />
         )}
         ItemSeparatorComponent={() => <View style={{ width: gap }} />}
         showsHorizontalScrollIndicator={false}

@@ -4,7 +4,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { catalogQueries, useDebounced, useQuery } from "@/catalog/api";
+import { catalogQueries, useDebounced, usePrefetchTitle, useQuery } from "@/catalog/api";
 import { columnsFor } from "@/catalog/format";
 import { useOpenTitle } from "@/catalog/navigation";
 import { useSession } from "@/session/session";
@@ -25,6 +25,7 @@ export default function Search() {
   const { screenPadding, poster, gap, contentWidth, tv, layout } = useTheme();
   const insets = useSafeAreaInsets();
   const open = useOpenTitle();
+  const prefetch = usePrefetchTitle(profileId);
   const [text, setText] = useState("");
   const settled = useDebounced(text, TYPING_PAUSE_MS);
   const ready = !!profileId && canSearch(settled);
@@ -80,7 +81,13 @@ export default function Search() {
           keyExtractor={(t: TitleCard) => t.id}
           renderItem={({ item, index }) => (
             <View style={{ paddingRight: index % columns === columns - 1 ? 0 : gap }}>
-              <Poster title={item} width={itemWidth} height={itemHeight} onOpen={open} />
+              <Poster
+                title={item}
+                width={itemWidth}
+                height={itemHeight}
+                onOpen={open}
+                onFocusTitle={prefetch}
+              />
             </View>
           )}
           ItemSeparatorComponent={() => <View style={{ height: gap }} />}
